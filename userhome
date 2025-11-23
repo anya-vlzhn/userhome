@@ -1,0 +1,51 @@
+#!/bin/bash
+
+usage() {
+    echo "Usage: userhome [-f file] [username]" >&2
+    exit 1
+}
+
+# Значения по умолчанию
+file="/etc/passwd"
+user=""
+
+# Разбор аргументов
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -f)
+            file="$2"
+            shift 2
+            ;;
+        --help|--usage)
+            echo "Usage: userhome [-f file] [username]"
+            echo "Print home directory of user from passwd file."
+            exit 0
+            ;;
+        -*)
+            usage
+            ;;
+        *)
+            if [ -n "$user" ]; then usage; fi
+            user="$1"
+            shift
+            ;;
+    esac
+done
+
+# Если пользователь не задан — текущий
+[ -z "$user" ] && user=$(whoami)
+
+# Проверка файла
+[ ! -f "$file" ] && { echo "Error: file not found" >&2; exit 2; }
+
+# Поиск домашнего каталога
+home=$(grep "^$user:" "$file" | cut -d: -f6)
+
+#Вывод или ошибка
+if [ -n "$home" ]; then
+    echo "$home"
+    exit 0
+else
+    echo "Error: user not found" >&2
+    exit 1
+fi
